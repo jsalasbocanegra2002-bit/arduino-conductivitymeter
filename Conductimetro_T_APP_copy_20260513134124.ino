@@ -4,6 +4,7 @@ Versio'n con ecuacio'n EC personalizada:
     ec(V) = 447.8 * V^2 + 227.6 * V + 15.3
 
 Imprime en cada ciclo:
+    - Temperatura medida (oC)
     - EC calculada por la librer'i'a GravityTDS (compensada a 25 oC)
     - EC calculada por la ecuacio'n personalizada  (compensada a 25 oC)
 
@@ -62,7 +63,16 @@ void loop()
   // ---------- temperatura ----------
   sensors.requestTemperatures();
   float temp  = sensors.getTempCByIndex(0);
-  temperature = (temp - 0.503f) / 0.941f;   // correccio'n existente
+
+  // Si el sensor esta' desconectado o devuelve un valor absurdo,
+  // usar 25 oC como fallback y avisar.
+  bool tempOk = true;
+  if (temp == DEVICE_DISCONNECTED_C || temp < -50.0f || temp > 100.0f) {
+    temperature = 25.0f;
+    tempOk = false;
+  } else {
+    temperature = (temp - 0.503f) / 0.941f;   // correccio'n existente
+  }
 
   // ---------- conductividad ----------
   gravityTds.setTemperature(temperature);
@@ -100,12 +110,20 @@ void loop()
 
   // ---------- salida por serie ----------
   // Formato compatible con Serial Plotter de Arduino IDE:
-  //   Lib:<valor>  Nueva:<valor>
-  Serial.print("Lib:");
+  //   T:<oC>  V:<volt>  Lib:<uS/cm>  Nueva:<uS/cm>
+  Serial.print("T:");
+  Serial.print(temperature, 2);
+  Serial.print("  V:");
+  Serial.print(voltageM, 3);
+  Serial.print("  Lib:");
   Serial.print(ecLib25, 1);
   Serial.print("  Nueva:");
   Serial.print(ecCustom25, 1);
-  Serial.println(" uS/cm");
+  Serial.print(" uS/cm");
+  if (!tempOk) {
+    Serial.print("  [WARN: temp sensor desconectado, usando 25oC]");
+  }
+  Serial.println();
 
   delay(3000);
 }
